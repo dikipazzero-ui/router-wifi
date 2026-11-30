@@ -1,0 +1,6 @@
+{
+  "name": "ONT Control",
+  "description": "MyRepublic ONT Control Center untuk mengelola modem fiber ZTE, Huawei, dan FiberHome, pengaturan WiFi, perangkat terhubung, serta diagnostik jaringan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

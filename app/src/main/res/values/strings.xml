@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">ONT Control</string>
+    <string name="brand_badge">MyRepublic ONT Controller</string>
+    <string name="login_title">Router Control Center</string>
+    <string name="login_subtitle">Kelola modem fiber langsung dari Android</string>
+    <string name="mode_sim_title">Mode Simulasi Interaktif</string>
+    <string name="mode_sim_sub">Data virtual realistis siap uji coba</string>
+    <string name="mode_live_title">Mode Live API (Direct Router)</string>
+    <string name="mode_live_sub">Mengirim perintah langsung ke IP Gateway</string>
+    <string name="btn_switch_to_live">Ganti ke Live</string>
+    <string name="btn_switch_to_sim">Ganti ke Simulasi</string>
+    <string name="label_select_model">Pilih Model ONT MyRepublic</string>
+    <string name="label_gateway_ip">IP Gateway Router</string>
+    <string name="label_admin_user">Username Admin</string>
+    <string name="label_admin_pass">Password Admin</string>
+    <string name="btn_connect">Hubungkan ke Router</string>
+    <string name="btn_connecting">Mengautentikasi ONT…</string>
+    <string name="cd_router_icon">Ikon router fiber ONT</string>
+    <string name="cd_toggle_password">Tampilkan atau sembunyikan password</string>
+    <string name="cd_logout">Putuskan koneksi router</string>
+    <string name="cd_refresh_clients">Pindai ulang daftar perangkat</string>
+    <string name="cd_copy_password">Salin password ke clipboard</string>
+    <string name="cd_regenerate_password">Acak ulang password</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_wifi">WiFi</string>
+    <string name="nav_devices">Perangkat</string>
+    <string name="nav_tools">Alat</string>
+</resources>

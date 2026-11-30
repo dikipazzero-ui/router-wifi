@@ -1,0 +1,1423 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MyRepublic ONT Control Center</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        mr: {
+                            dark: '#09070E',
+                            card: '#130F1D',
+                            cardHover: '#1B1528',
+                            border: '#2A213D',
+                            purple: '#7B2CBF',
+                            purpleLight: '#9D4EDD',
+                            magenta: '#E0AAFF',
+                            glow: 'rgba(123, 44, 191, 0.35)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar & Native App Feel */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #09070E;
+            color: #F3F4F6;
+            overscroll-behavior-y: contain;
+            user-select: none;
+        }
+        input, select, textarea {
+            user-select: text;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09070E;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2A213D;
+            border-radius: 9999px;
+        }
+        .cyber-grid {
+            background-image: radial-gradient(rgba(123, 44, 191, 0.15) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .glass-panel {
+            background: rgba(19, 15, 29, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(157, 78, 221, 0.18);
+        }
+        .mr-gradient {
+            background: linear-gradient(135deg, #7B2CBF 0%, #5A189A 50%, #3C096C 100%);
+        }
+        .mr-glow-shadow {
+            box-shadow: 0 4px 24px -4px rgba(123, 44, 191, 0.45);
+        }
+        /* Toggle Switch Styling */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #9D4EDD;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #7B2CBF;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.08); }
+        }
+        .animate-pulse-glow {
+            animation: pulseGlow 2.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="cyber-grid min-h-screen flex flex-col justify-between font-sans antialiased">
+
+    <!-- ==================== CUSTOM TOAST / NOTIFICATION BANNER ==================== -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- ==================== CUSTOM MODAL DIALOG (NO ALERT/CONFIRM) ==================== -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-mr-card border border-mr-border rounded-2xl w-full max-w-sm p-5 shadow-2xl transform transition-all">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="modal-icon-box" class="w-10 h-10 rounded-xl bg-mr-purple/20 text-mr-magenta flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="modal-title" class="text-base font-bold text-white">Konfirmasi Aksi</h3>
+            </div>
+            <p id="modal-desc" class="text-xs text-gray-300 leading-relaxed mb-5">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div id="modal-extra-content" class="mb-4 hidden"></div>
+            <div class="flex gap-2.5">
+                <button id="modal-cancel-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-semibold transition">
+                    Batal
+                </button>
+                <button id="modal-confirm-btn" class="flex-1 py-2.5 px-4 rounded-xl mr-gradient text-white text-xs font-semibold shadow-lg transition">
+                    Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 1: LOGIN & PROFIL ROUTER ==================== -->
+    <div id="login-view" class="flex-1 flex flex-col justify-center px-5 py-8 max-w-md mx-auto w-full">
+        <!-- Header Branding -->
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mr-gradient mr-glow-shadow mb-3 relative">
+                <i data-lucide="router" class="w-8 h-8 text-white"></i>
+                <span class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-mr-dark rounded-full"></span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-mr-purple/20 border border-mr-purple/40 text-mr-magenta text-[10px] font-bold tracking-wider uppercase mb-2">
+                MyRepublic ONT Controller
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-white">Router Control Center</h1>
+            <p class="text-xs text-gray-400 mt-1">Kelola modem fiber langsung tanpa membuka browser</p>
+        </div>
+
+        <!-- Mode Switcher Banner -->
+        <div class="glass-panel rounded-2xl p-3.5 mb-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div id="mode-indicator-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></div>
+                <div>
+                    <div class="text-xs font-bold text-white" id="mode-title-label">Mode Simulasi Interaktif</div>
+                    <div class="text-[10px] text-gray-400" id="mode-sub-label">Data virtual realistis siap uji coba</div>
+                </div>
+            </div>
+            <button type="button" id="toggle-op-mode-btn" class="px-3 py-1.5 rounded-xl bg-mr-purple/30 hover:bg-mr-purple/50 border border-mr-purple/50 text-mr-magenta text-[11px] font-semibold transition">
+                Ganti ke Live
+            </button>
+        </div>
+
+        <!-- Login Form Card -->
+        <form id="router-login-form" class="glass-panel rounded-2xl p-5 space-y-4 shadow-xl">
+            <!-- Model Router Selection -->
+            <div>
+                <label class="block text-[11px] font-semibold text-gray-300 uppercase tracking-wider mb-2">Pilih Model ONT MyRepublic</label>
+                <div class="grid grid-cols-3 gap-2" id="router-model-selector">
+                    <button type="button" data-model="ZTE F609 / F670L" data-ip="192.168.1.1" data-user="admin" data-pass="admin"
+                        class="model-btn active-model flex flex-col items-center justify-center p-2.5 rounded-xl border border-mr-purpleLight bg-mr-purple/25 text-white transition">
+                        <span class="text-xs font-bold">ZTE</span>
+                        <span class="text-[9px] text-mr-magenta mt-0.5">F609 / F670L</span>
+                    </button>
+                    <button type="button" data-model="Huawei HG8245H5" data-ip="192.168.100.1" data-user="telecomadmin" data-pass="admintelecom"
+                        class="model-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-mr-border bg-mr-dark/60 text-gray-400 hover:text-white transition">
+                        <span class="text-xs font-bold">Huawei</span>
+                        <span class="text-[9px] text-gray-500 mt-0.5">HG8245H5</span>
+                    </button>
+                    <button type="button" data-model="FiberHome HG6243C" data-ip="192.168.1.1" data-user="admin" data-pass="admin"
+                        class="model-btn flex flex-col items-center justify-center p-2.5 rounded-xl border border-mr-border bg-mr-dark/60 text-gray-400 hover:text-white transition">
+                        <span class="text-xs font-bold">FiberHome</span>
+                        <span class="text-[9px] text-gray-500 mt-0.5">AN5506 / HG</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- IP Gateway -->
+            <div>
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="gateway-ip" class="text-[11px] font-semibold text-gray-300">IP Gateway Router</label>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="setGatewayIP('192.168.1.1')" class="text-[10px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-mr-magenta font-mono">192.168.1.1</button>
+                        <button type="button" onclick="setGatewayIP('192.168.100.1')" class="text-[10px] px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-mr-magenta font-mono">192.168.100.1</button>
+                    </div>
+                </div>
+                <div class="relative">
+                    <i data-lucide="globe" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="gateway-ip" value="192.168.1.1" required
+                        class="w-full bg-mr-dark/90 border border-mr-border focus:border-mr-purpleLight rounded-xl py-2.5 pl-10 pr-4 text-sm font-mono text-white outline-none transition">
+                </div>
+            </div>
+
+            <!-- Username & Password Grid -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="admin-user" class="block text-[11px] font-semibold text-gray-300 mb-1.5">Username Admin</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="admin-user" value="admin" required
+                            class="w-full bg-mr-dark/90 border border-mr-border focus:border-mr-purpleLight rounded-xl py-2.5 pl-8 pr-3 text-xs font-mono text-white outline-none transition">
+                    </div>
+                </div>
+                <div>
+                    <label for="admin-pass" class="block text-[11px] font-semibold text-gray-300 mb-1.5">Password Admin</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="admin-pass" value="admin" required
+                            class="w-full bg-mr-dark/90 border border-mr-border focus:border-mr-purpleLight rounded-xl py-2.5 pl-8 pr-8 text-xs font-mono text-white outline-none transition">
+                        <button type="button" id="toggle-login-pass" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="connect-btn" class="w-full py-3.5 rounded-xl mr-gradient hover:opacity-95 active:scale-[0.99] text-white font-bold text-sm mr-glow-shadow flex items-center justify-center gap-2 transition">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+                <span>Hubungkan ke Router</span>
+            </button>
+        </form>
+
+        <!-- CORS & APK Guide Accordion -->
+        <div class="mt-4 glass-panel rounded-2xl overflow-hidden">
+            <button type="button" id="cors-guide-toggle" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-white/5 transition">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield-question" class="w-4 h-4 text-mr-magenta"></i>
+                    <span class="text-xs font-semibold text-gray-200">Panduan Koneksi Live & Build APK (Anti-CORS)</span>
+                </div>
+                <i data-lucide="chevron-down" id="cors-chevron" class="w-4 h-4 text-gray-400 transition-transform"></i>
+            </button>
+            <div id="cors-guide-content" class="hidden px-4 pb-4 pt-1 text-[11px] text-gray-400 space-y-2 border-t border-mr-border/60">
+                <p class="text-gray-300 font-medium">Mengapa browser memblokir akses langsung ke 192.168.1.1?</p>
+                <p>Browser modern menerapkan kebijakan <span class="text-mr-magenta font-mono">CORS & Private Network Access</span> yang memblokir permintaan HTTP lokal dari halaman HTTPS.</p>
+                <div class="bg-mr-dark/80 p-2.5 rounded-xl border border-mr-border space-y-1.5">
+                    <div class="font-semibold text-white flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Solusi Bungkus APK Android:
+                    </div>
+                    <ul class="list-disc pl-4 space-y-1 text-[10px]">
+                        <li>Gunakan <b>Capacitor / Cordova / Android WebView</b> dengan mengaktifkan <code class="text-mr-magenta">setAllowUniversalAccessFromFileURLs(true)</code> dan <code class="text-mr-magenta">usesCleartextTraffic="true"</code> di <code class="text-gray-300">AndroidManifest.xml</code>.</li>
+                        <li>Pastikan ponsel terhubung ke WiFi MyRepublic (bukan data seluler) saat mengaktifkan <b>Mode Live API</b>.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 2: MAIN APP SHELL (AUTHENTICATED) ==================== -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col max-w-md mx-auto w-full pb-20">
+        
+        <!-- Top Sticky App Bar -->
+        <header class="sticky top-0 z-30 glass-panel border-b border-mr-border/80 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl mr-gradient flex items-center justify-center shadow-md">
+                    <i data-lucide="wifi" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h2 id="header-router-model" class="text-xs font-extrabold text-white tracking-tight">ZTE F609 / F670L</h2>
+                        <span id="header-mode-badge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">SIMULASI</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[10px] text-gray-400 font-mono">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="header-gateway-ip">192.168.1.1</span>
+                        <span>•</span>
+                        <span id="header-uptime" class="text-gray-300">14d 06h 22m</span>
+                    </div>
+                </div>
+            </div>
+            <button id="logout-btn" title="Putuskan Koneksi" class="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-gray-300 hover:text-rose-400 border border-transparent hover:border-rose-500/30 transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+        </header>
+
+        <!-- TAB CONTENT CONTAINER -->
+        <main class="flex-1 p-4 space-y-4 overflow-y-auto">
+
+            <!-- ==================== TAB 1: DASHBOARD STATUS JARINGAN ==================== -->
+            <section id="tab-dashboard" class="tab-panel space-y-4">
+                
+                <!-- Status Hero Banner -->
+                <div class="mr-gradient rounded-2xl p-4 mr-glow-shadow relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10 blur-xl"></div>
+                    <div class="flex justify-between items-start relative z-10">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/30 text-emerald-300 text-[10px] font-bold mb-2">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                PON REGISTERED (O5)
+                            </span>
+                            <h3 class="text-lg font-extrabold text-white">Koneksi Fiber Optimal</h3>
+                            <p class="text-[11px] text-purple-200 mt-0.5">WAN IP: <span class="font-mono font-semibold text-white">103.147.88.214</span> (PPPoE)</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] text-purple-200 uppercase font-semibold">Paket Aktif</div>
+                            <div class="text-sm font-extrabold text-white">MyGamer 250 Mbps</div>
+                            <div class="text-[10px] text-emerald-300 font-mono mt-0.5">1:1 Symmetrical</div>
+                        </div>
+                    </div>
+
+                    <!-- Real-time Throughput Mini Cards -->
+                    <div class="grid grid-cols-2 gap-2.5 mt-4 relative z-10">
+                        <div class="bg-black/30 backdrop-blur-md rounded-xl p-2.5 border border-white/10">
+                            <div class="flex items-center justify-between text-[10px] text-purple-200 mb-1">
+                                <span class="flex items-center gap-1"><i data-lucide="arrow-down-circle" class="w-3.5 h-3.5 text-emerald-400"></i> Download</span>
+                                <span class="font-mono text-[9px] text-emerald-300">LIVE</span>
+                            </div>
+                            <div class="flex items-baseline gap-1">
+                                <span id="dl-speed-val" class="text-xl font-extrabold font-mono text-white">142.8</span>
+                                <span class="text-[10px] text-purple-200 font-semibold">Mbps</span>
+                            </div>
+                        </div>
+                        <div class="bg-black/30 backdrop-blur-md rounded-xl p-2.5 border border-white/10">
+                            <div class="flex items-center justify-between text-[10px] text-purple-200 mb-1">
+                                <span class="flex items-center gap-1"><i data-lucide="arrow-up-circle" class="w-3.5 h-3.5 text-mr-magenta"></i> Upload</span>
+                                <span class="font-mono text-[9px] text-mr-magenta">LIVE</span>
+                            </div>
+                            <div class="flex items-baseline gap-1">
+                                <span id="ul-speed-val" class="text-xl font-extrabold font-mono text-white">98.4</span>
+                                <span class="text-[10px] text-purple-200 font-semibold">Mbps</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-Time Traffic Canvas Graph -->
+                <div class="glass-panel rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h4 class="text-xs font-bold text-white">Grafik Trafik Real-Time</h4>
+                            <p class="text-[10px] text-gray-400">Monitoring throughput interface WAN PON</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-[10px] font-semibold">
+                            <span class="flex items-center gap-1 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> DL</span>
+                            <span class="flex items-center gap-1 text-mr-magenta"><span class="w-2 h-2 rounded-full bg-mr-magenta"></span> UL</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-36 relative">
+                        <canvas id="traffic-chart" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- Optical Power & Hardware Telemetry Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- RX Optical Power -->
+                    <div class="glass-panel rounded-2xl p-3.5 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-semibold text-gray-400">RX Optical Power</span>
+                            <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+                        </div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="rx-power-val" class="text-xl font-extrabold font-mono text-emerald-400">-18.42</span>
+                            <span class="text-xs text-gray-400 font-mono">dBm</span>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span id="rx-status-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                Sinyal Sehat
+                            </span>
+                            <span class="text-[9px] text-gray-500 font-mono">TX: +2.14 dBm</span>
+                        </div>
+                        <!-- Visual Signal Bar -->
+                        <div class="w-full h-1.5 bg-mr-dark rounded-full mt-2.5 overflow-hidden">
+                            <div id="rx-power-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 82%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Suhu Perangkat & CPU/RAM -->
+                    <div class="glass-panel rounded-2xl p-3.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-semibold text-gray-400">Suhu & Beban ONT</span>
+                            <i data-lucide="thermometer" class="w-4 h-4 text-amber-400"></i>
+                        </div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="ont-temp-val" class="text-xl font-extrabold font-mono text-white">46.5</span>
+                            <span class="text-xs text-gray-400 font-mono">°C</span>
+                        </div>
+                        <div class="mt-2 space-y-1">
+                            <div class="flex justify-between text-[10px]">
+                                <span class="text-gray-400">CPU Load</span>
+                                <span id="cpu-load-val" class="font-mono text-mr-magenta font-semibold">24%</span>
+                            </div>
+                            <div class="flex justify-between text-[10px]">
+                                <span class="text-gray-400">RAM Usage</span>
+                                <span id="ram-load-val" class="font-mono text-gray-200 font-semibold">58%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulasi Uji Redaman Optik (Khusus Mode Simulasi) -->
+                <div id="sim-optical-tester" class="glass-panel rounded-2xl p-3.5 border-dashed border-mr-purple/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-mr-magenta flex items-center gap-1.5">
+                            <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Simulator Redaman Kabel Fiber (dBm)
+                        </span>
+                        <span class="text-[10px] text-gray-400">Uji Indikator</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="simulateOptical(-18.4)" class="py-1.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold transition">
+                            Normal (-18.4)
+                        </button>
+                        <button type="button" onclick="simulateOptical(-25.8)" class="py-1.5 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[10px] font-semibold transition">
+                            Warning (-25.8)
+                        </button>
+                        <button type="button" onclick="simulateOptical(-29.5)" class="py-1.5 px-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[10px] font-semibold transition">
+                            LOS / Kritis (-29.5)
+                        </button>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ==================== TAB 2: PENGATURAN WIFI CEPAT (2.4G & 5G) ==================== -->
+            <section id="tab-wifi" class="tab-panel hidden space-y-4">
+                
+                <!-- Band Selector Tabs -->
+                <div class="glass-panel p-1.5 rounded-2xl grid grid-cols-2 gap-1.5">
+                    <button type="button" id="band-24-btn" onclick="switchWifiBand('2.4G')" class="py-2.5 rounded-xl mr-gradient text-white text-xs font-bold shadow transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="radio" class="w-4 h-4"></i>
+                        <span>WiFi 2.4 GHz (Jangkauan)</span>
+                    </button>
+                    <button type="button" id="band-5-btn" onclick="switchWifiBand('5G')" class="py-2.5 rounded-xl text-gray-400 hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
+                        <span>WiFi 5 GHz (Kecepatan)</span>
+                    </button>
+                </div>
+
+                <!-- WiFi Configuration Form -->
+                <form id="wifi-config-form" class="glass-panel rounded-2xl p-4 space-y-4">
+                    <div class="flex items-center justify-between border-b border-mr-border pb-3">
+                        <div>
+                            <h3 id="wifi-band-title" class="text-sm font-extrabold text-white">Konfigurasi WLAN 2.4 GHz</h3>
+                            <p class="text-[10px] text-gray-400">Interface: <span id="wifi-iface-code" class="font-mono text-mr-magenta">ra0 / ath0 (SSID 1)</span></p>
+                        </div>
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="wifi-radio-enable" checked class="sr-only peer">
+                            <div class="w-10 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-mr-purple"></div>
+                        </label>
+                    </div>
+
+                    <!-- SSID Name -->
+                    <div>
+                        <label for="wifi-ssid-input" class="block text-[11px] font-semibold text-gray-300 mb-1.5">Nama WiFi (SSID)</label>
+                        <div class="relative">
+                            <i data-lucide="wifi" class="w-4 h-4 text-mr-magenta absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="wifi-ssid-input" value="MyRepublic-Home-2.4G" required maxlength="32"
+                                class="w-full bg-mr-dark/90 border border-mr-border focus:border-mr-purpleLight rounded-xl py-2.5 pl-10 pr-4 text-sm font-semibold text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- WiFi Password -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="wifi-pass-input" class="text-[11px] font-semibold text-gray-300">Password WiFi (WPA2-PSK)</label>
+                            <button type="button" onclick="fillRandomWifiPass()" class="text-[10px] text-mr-magenta hover:underline font-semibold flex items-center gap-1">
+                                <i data-lucide="sparkles" class="w-3 h-3"></i> Acak Password
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <i data-lucide="key-round" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="password" id="wifi-pass-input" value="MyRep2026#Fast" required minlength="8" maxlength="63"
+                                class="w-full bg-mr-dark/90 border border-mr-border focus:border-mr-purpleLight rounded-xl py-2.5 pl-10 pr-10 text-sm font-mono text-white outline-none transition">
+                            <button type="button" id="toggle-wifi-pass" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-gray-500 mt-1">Minimal 8 karakter kombinasi huruf & angka.</p>
+                    </div>
+
+                    <!-- Channel & Max Clients Grid -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="wifi-channel-select" class="block text-[11px] font-semibold text-gray-300 mb-1.5">WiFi Channel</label>
+                            <select id="wifi-channel-select" class="w-full bg-mr-dark/90 border border-mr-border focus:border-mr-purpleLight rounded-xl py-2.5 px-3 text-xs font-mono text-white outline-none">
+                                <option value="Auto">Auto (Rekomendasi)</option>
+                                <option value="1">Channel 1 (2412 MHz)</option>
+                                <option value="6">Channel 6 (2437 MHz)</option>
+                                <option value="11">Channel 11 (2462 MHz)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="wifi-max-clients" class="block text-[11px] font-semibold text-gray-300 mb-1.5">Maks. Perangkat</label>
+                            <input type="number" id="wifi-max-clients" value="16" min="1" max="32"
+                                class="w-full bg-mr-dark/90 border border-mr-border focus:border-mr-purpleLight rounded-xl py-2.5 px-3 text-xs font-mono text-white outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Hide SSID Switch -->
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-mr-dark/70 border border-mr-border">
+                        <div>
+                            <div class="text-xs font-bold text-white">Sembunyikan SSID (Hide Broadcast)</div>
+                            <div class="text-[10px] text-gray-400">WiFi tidak muncul di daftar pencarian publik</div>
+                        </div>
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="wifi-hide-ssid" class="sr-only peer">
+                            <div class="w-10 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-mr-purple"></div>
+                        </label>
+                    </div>
+
+                    <!-- Save Button -->
+                    <button type="submit" class="w-full py-3.5 rounded-xl mr-gradient hover:opacity-95 active:scale-[0.99] text-white font-bold text-xs mr-glow-shadow flex items-center justify-center gap-2 transition">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Terapkan Perubahan WiFi</span>
+                    </button>
+                </form>
+
+            </section>
+
+            <!-- ==================== TAB 3: MANAJEMEN PERANGKAT TERHUBUNG ==================== -->
+            <section id="tab-devices" class="tab-panel hidden space-y-3">
+                
+                <!-- Header Summary & Refresh -->
+                <div class="glass-panel rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-white">Perangkat Terhubung</h3>
+                        <p class="text-[11px] text-gray-400"><span id="active-client-count" class="text-mr-magenta font-bold">5</span> aktif • <span id="blocked-client-count" class="text-rose-400 font-bold">1</span> diblokir</p>
+                    </div>
+                    <button type="button" onclick="refreshClientList()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="refresh-cw" id="refresh-clients-icon" class="w-3.5 h-3.5"></i>
+                        <span>Scan</span>
+                    </button>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="flex gap-2">
+                    <button type="button" onclick="filterDevices('all')" id="filter-all-btn" class="px-3 py-1.5 rounded-xl bg-mr-purple text-white text-[11px] font-bold transition">Semua</button>
+                    <button type="button" onclick="filterDevices('active')" id="filter-active-btn" class="px-3 py-1.5 rounded-xl bg-mr-card border border-mr-border text-gray-400 text-[11px] font-semibold transition">Aktif</button>
+                    <button type="button" onclick="filterDevices('blocked')" id="filter-blocked-btn" class="px-3 py-1.5 rounded-xl bg-mr-card border border-mr-border text-gray-400 text-[11px] font-semibold transition">Diblokir (MAC Filter)</button>
+                </div>
+
+                <!-- Client List Container -->
+                <div id="clients-list-container" class="space-y-2.5">
+                    <!-- Populated dynamically via JS -->
+                </div>
+
+            </section>
+
+            <!-- ==================== TAB 4: ALAT DIAGNOSTIK & AKSI CEPAT ==================== -->
+            <section id="tab-tools" class="tab-panel hidden space-y-4">
+                
+                <!-- Quick Action: Remote Reboot Router -->
+                <div class="glass-panel rounded-2xl p-4 border-rose-500/30">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="power" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-white">Restart Router ONT</h3>
+                                <p class="text-[11px] text-gray-400 mt-0.5">Segarkan IP WAN & bersihkan cache memori modem (± 90 detik).</p>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="confirmRouterReboot()" class="mt-3.5 w-full py-2.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-rose-900/30">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Reboot Modem Sekarang</span>
+                    </button>
+                </div>
+
+                <!-- Ping & Latency Diagnostic Tool -->
+                <div class="glass-panel rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-white">Ping & Latency Test</h3>
+                            <p class="text-[10px] text-gray-400">Uji kestabilan rute MyRepublic ke server DNS / Game</p>
+                        </div>
+                        <i data-lucide="terminal" class="w-4 h-4 text-mr-magenta"></i>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <select id="ping-target-select" class="flex-1 bg-mr-dark/90 border border-mr-border rounded-xl py-2.5 px-3 text-xs font-mono text-white outline-none">
+                            <option value="8.8.8.8">Google DNS (8.8.8.8)</option>
+                            <option value="1.1.1.1">Cloudflare DNS (1.1.1.1)</option>
+                            <option value="sg-gw.myrepublic.net.id">MyRepublic SG Gateway</option>
+                            <option value="192.168.1.1">Local ONT Gateway</option>
+                        </select>
+                        <button type="button" id="run-ping-btn" onclick="runPingDiagnostic()" class="px-4 py-2.5 rounded-xl mr-gradient text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+                            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                            <span>Ping</span>
+                        </button>
+                    </div>
+
+                    <!-- Terminal Output Box -->
+                    <div id="ping-terminal" class="bg-black/80 border border-mr-border rounded-xl p-3 font-mono text-[11px] text-emerald-400 h-36 overflow-y-auto space-y-1">
+                        <div class="text-gray-500">$ ready — pilih target dan tekan Ping...</div>
+                    </div>
+                </div>
+
+                <!-- Secure WiFi Password Generator -->
+                <div class="glass-panel rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-white">Generator Password WiFi Aman</h3>
+                            <p class="text-[10px] text-gray-400">Anti brute-force WPA2/WPA3</p>
+                        </div>
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-mr-dark/90 border border-mr-border rounded-xl p-2.5">
+                        <input type="text" id="generated-pass-output" readonly value="MyRep#98xK!2mP"
+                            class="flex-1 bg-transparent font-mono text-sm font-bold text-mr-magenta outline-none">
+                        <button type="button" onclick="generateNewPassword()" title="Acak Ulang" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 transition">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="copyGeneratedPassword()" title="Salin Password" class="p-2 rounded-lg bg-mr-purple/30 hover:bg-mr-purple/50 text-mr-magenta transition">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-gray-400">
+                        <span>Panjang: <b id="pass-len-label" class="text-white font-mono">14</b> karakter</span>
+                        <input type="range" id="pass-len-slider" min="8" max="24" value="14" oninput="updatePassLength(this.value)" class="w-32 accent-mr-purpleLight">
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- ==================== BOTTOM NAVIGATION BAR (ANDROID NATIVE STYLE) ==================== -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 glass-panel border-t border-mr-border px-2 py-2 flex justify-around items-center">
+            <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn active-nav flex flex-col items-center justify-center py-1 px-3 rounded-xl text-mr-magenta transition">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-bold">Dashboard</span>
+            </button>
+            <button type="button" onclick="switchTab('wifi')" data-tab="wifi" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-200 transition">
+                <i data-lucide="wifi" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-semibold">WiFi</span>
+            </button>
+            <button type="button" onclick="switchTab('devices')" data-tab="devices" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-200 transition relative">
+                <i data-lucide="smartphone" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-semibold">Perangkat</span>
+                <span id="nav-device-badge" class="absolute top-0.5 right-2.5 w-4 h-4 rounded-full bg-mr-purple text-white text-[9px] font-bold flex items-center justify-center">5</span>
+            </button>
+            <button type="button" onclick="switchTab('tools')" data-tab="tools" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-200 transition">
+                <i data-lucide="wrench" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-semibold">Alat</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // ==================== APPLICATION STATE ====================
+        const appState = {
+            isSimulation: true,
+            isAuthenticated: false,
+            routerModel: 'ZTE F609 / F670L',
+            gatewayIP: '192.168.1.1',
+            username: 'admin',
+            password: 'admin',
+            uptimeSeconds: 14 * 86400 + 6 * 3600 + 22 * 60 + 15,
+            rxPower: -18.42,
+            temp: 46.5,
+            currentBand: '2.4G',
+            wifiConfig: {
+                '2.4G': {
+                    enabled: true,
+                    ssid: 'MyRepublic-Home-2.4G',
+                    password: 'MyRep2026#Fast',
+                    channel: 'Auto',
+                    maxClients: 16,
+                    hidden: false
+                },
+                '5G': {
+                    enabled: true,
+                    ssid: 'MyRepublic-Gamer-5G',
+                    password: 'MyRep2026#Ultra',
+                    channel: '149',
+                    maxClients: 24,
+                    hidden: false
+                }
+            },
+            deviceFilter: 'all',
+            clients: [
+                { id: 1, name: 'ROG Phone 8 Pro', type: 'phone', ip: '192.168.1.102', mac: 'A4:83:E7:2B:91:04', band: '5 GHz', speedLimit: 'Unlimited', rxRate: '68.4 Mbps', blocked: false },
+                { id: 2, name: 'MacBook Pro M3', type: 'laptop', ip: '192.168.1.105', mac: 'F0:18:98:4C:11:8A', band: '5 GHz', speedLimit: 'Unlimited', rxRate: '42.1 Mbps', blocked: false },
+                { id: 3, name: 'Samsung Smart TV 55"', type: 'tv', ip: '192.168.1.110', mac: '8C:79:F5:D2:30:19', band: '5 GHz', speedLimit: '50 Mbps', rxRate: '24.5 Mbps', blocked: false },
+                { id: 4, name: 'iPhone 15', type: 'phone', ip: '192.168.1.114', mac: '3C:22:FB:88:01:C2', band: '2.4 GHz', speedLimit: 'Unlimited', rxRate: '5.2 Mbps', blocked: false },
+                { id: 5, name: 'CCTV Teras Depan', type: 'iot', ip: '192.168.1.120', mac: 'B0:4E:26:99:7D:41', band: '2.4 GHz', speedLimit: '5 Mbps', rxRate: '2.6 Mbps', blocked: false },
+                { id: 6, name: 'Unknown Android (Tetangga)', type: 'phone', ip: '192.168.1.189', mac: 'DE:AD:BE:EF:12:99', band: '2.4 GHz', speedLimit: '0 Mbps', rxRate: '0.0 Mbps', blocked: true }
+            ],
+            trafficHistory: {
+                dl: Array(24).fill(0).map(() => 90 + Math.random() * 80),
+                ul: Array(24).fill(0).map(() => 60 + Math.random() * 65)
+            }
+        };
+
+        // ==================== ROUTER API ADAPTER (SIMULATION & LIVE BRIDGE) ====================
+        const RouterBridge = {
+            async sendCommand(endpoint, payload = {}) {
+                if (appState.isSimulation) {
+                    // Simulasi latensi jaringan lokal (150ms - 350ms)
+                    await new Promise(r => setTimeout(r, 180 + Math.random() * 150));
+                    return { success: true, mode: 'SIMULATION', data: payload };
+                } else {
+                    // Mode Live API / Direct Request ke Gateway Router Lokal
+                    try {
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 4500);
+                        
+                        // Penyesuaian endpoint CGI berdasarkan vendor ONT MyRepublic
+                        let targetUrl = `http://${appState.gatewayIP}${endpoint}`;
+                        if (appState.routerModel.includes('ZTE')) {
+                            targetUrl = `http://${appState.gatewayIP}/getpage.gch?pid=1002&nextpage=${endpoint}`;
+                        } else if (appState.routerModel.includes('Huawei')) {
+                            targetUrl = `http://${appState.gatewayIP}/html/bbsp/common/${endpoint}`;
+                        }
+
+                        const response = await fetch(targetUrl, {
+                            method: 'POST',
+                            mode: 'cors', // Akan berhasil di APK WebView dengan UniversalAccess aktif
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams(payload).toString(),
+                            signal: controller.signal
+                        });
+                        clearTimeout(timeoutId);
+                        return { success: response.ok, mode: 'LIVE', status: response.status };
+                    } catch (err) {
+                        console.warn('Live Router Request Error:', err);
+                        throw new Error(`Gagal menjangkau ${appState.gatewayIP}. Pastikan WiFi terhubung ke MyRepublic & berjalan di APK tanpa blokir CORS.`);
+                    }
+                }
+            }
+        };
+
+        // ==================== UI HELPER: TOAST & MODAL ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+                info: 'bg-mr-card/95 border-mr-purpleLight/50 text-white'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                error: 'x-circle',
+                warning: 'alert-triangle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-semibold transition-all duration-300 transform translate-y-[-10px] opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function openConfirmModal({ title, desc, confirmText = 'Ya, Lanjutkan', isDanger = false, extraHTML = '', onConfirm }) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-desc').textContent = desc;
+            
+            const extraBox = document.getElementById('modal-extra-content');
+            if (extraHTML) {
+                extraBox.innerHTML = extraHTML;
+                extraBox.classList.remove('hidden');
+            } else {
+                extraBox.innerHTML = '';
+                extraBox.classList.add('hidden');
+            }
+
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.textContent = confirmText;
+            confirmBtn.className = isDanger 
+                ? 'flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-lg transition'
+                : 'flex-1 py-2.5 px-4 rounded-xl mr-gradient text-white text-xs font-semibold shadow-lg transition';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('modal-cancel-btn').onclick = closeModal;
+            confirmBtn.onclick = () => {
+                closeModal();
+                if (onConfirm) onConfirm();
+            };
+        }
+
+        // ==================== LOGIN & MODE SELECTION LOGIC ====================
+        document.querySelectorAll('.model-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.model-btn').forEach(b => {
+                    b.classList.remove('active-model', 'border-mr-purpleLight', 'bg-mr-purple/25', 'text-white');
+                    b.classList.add('border-mr-border', 'bg-mr-dark/60', 'text-gray-400');
+                });
+                btn.classList.add('active-model', 'border-mr-purpleLight', 'bg-mr-purple/25', 'text-white');
+                btn.classList.remove('border-mr-border', 'bg-mr-dark/60', 'text-gray-400');
+
+                appState.routerModel = btn.dataset.model;
+                document.getElementById('gateway-ip').value = btn.dataset.ip;
+                document.getElementById('admin-user').value = btn.dataset.user;
+                document.getElementById('admin-pass').value = btn.dataset.pass;
+            });
+        });
+
+        function setGatewayIP(ip) {
+            document.getElementById('gateway-ip').value = ip;
+        }
+
+        // Toggle password visibility on Login
+        document.getElementById('toggle-login-pass').addEventListener('click', function() {
+            const input = document.getElementById('admin-pass');
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            this.innerHTML = `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>`;
+            lucide.createIcons();
+        });
+
+        // Toggle Simulation vs Live Mode
+        document.getElementById('toggle-op-mode-btn').addEventListener('click', function() {
+            appState.isSimulation = !appState.isSimulation;
+            const dot = document.getElementById('mode-indicator-dot');
+            const title = document.getElementById('mode-title-label');
+            const sub = document.getElementById('mode-sub-label');
+
+            if (appState.isSimulation) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                title.textContent = 'Mode Simulasi Interaktif';
+                sub.textContent = 'Data virtual realistis siap uji coba';
+                this.textContent = 'Ganti ke Live';
+                showToast('Mode Simulasi diaktifkan', 'info');
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+                title.textContent = 'Mode Live API (Direct Router)';
+                sub.textContent = 'Mengirim perintah langsung ke IP Gateway';
+                this.textContent = 'Ganti ke Simulasi';
+                showToast('Mode Live API aktif! Pastikan terhubung ke WiFi MyRepublic.', 'warning');
+            }
+        });
+
+        // Accordion CORS Guide
+        document.getElementById('cors-guide-toggle').addEventListener('click', () => {
+            const content = document.getElementById('cors-guide-content');
+            const chevron = document.getElementById('cors-chevron');
+            content.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        });
+
+        // Handle Login Form Submit
+        document.getElementById('router-login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('connect-btn');
+            const origHTML = btn.innerHTML;
+            
+            appState.gatewayIP = document.getElementById('gateway-ip').value.trim();
+            appState.username = document.getElementById('admin-user').value.trim();
+            appState.password = document.getElementById('admin-pass').value;
+
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Mengautentikasi ONT...</span>`;
+            lucide.createIcons();
+
+            try {
+                await RouterBridge.sendCommand('login.cgi', {
+                    Username: appState.username,
+                    Password: appState.password
+                });
+
+                // Transition to Authenticated Shell
+                appState.isAuthenticated = true;
+                document.getElementById('login-view').classList.add('hidden');
+                document.getElementById('app-shell').classList.remove('hidden');
+
+                // Update Header Info
+                document.getElementById('header-router-model').textContent = appState.routerModel;
+                document.getElementById('header-gateway-ip').textContent = appState.gatewayIP;
+                
+                const badge = document.getElementById('header-mode-badge');
+                const simTester = document.getElementById('sim-optical-tester');
+                if (appState.isSimulation) {
+                    badge.textContent = 'SIMULASI';
+                    badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                    simTester.classList.remove('hidden');
+                } else {
+                    badge.textContent = 'LIVE ONT';
+                    badge.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    simTester.classList.add('hidden');
+                }
+
+                // Initialize Dashboard Data & Canvas
+                loadWifiBandForm('2.4G');
+                renderClientList();
+                resizeTrafficCanvas();
+                startTelemetryLoop();
+
+                showToast(`Terhubung ke ${appState.routerModel} (${appState.gatewayIP})`, 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHTML;
+                lucide.createIcons();
+            }
+        });
+
+        // Logout Handler
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            openConfirmModal({
+                title: 'Putuskan Sesi Router?',
+                desc: 'Anda akan keluar dari panel kontrol ONT MyRepublic dan kembali ke halaman profil router.',
+                confirmText: 'Keluar',
+                onConfirm: () => {
+                    appState.isAuthenticated = false;
+                    clearInterval(telemetryInterval);
+                    document.getElementById('app-shell').classList.add('hidden');
+                    document.getElementById('login-view').classList.remove('hidden');
+                    showToast('Sesi router diputus', 'info');
+                }
+            });
+        });
+
+        // ==================== TAB NAVIGATION ====================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('active-nav', 'text-mr-magenta');
+                    btn.classList.remove('text-gray-400');
+                } else {
+                    btn.classList.remove('active-nav', 'text-mr-magenta');
+                    btn.classList.add('text-gray-400');
+                }
+            });
+
+            if (tabName === 'dashboard') {
+                setTimeout(resizeTrafficCanvas, 50);
+            }
+        }
+
+        // ==================== DASHBOARD TELEMETRY & REALTIME GRAPH ====================
+        let telemetryInterval = null;
+
+        function simulateOptical(dbmValue) {
+            appState.rxPower = dbmValue;
+            updateOpticalUI(dbmValue);
+            showToast(`Simulasi RX Optical Power: ${dbmValue} dBm`, 'info');
+        }
+
+        function updateOpticalUI(dbm) {
+            const valEl = document.getElementById('rx-power-val');
+            const badgeEl = document.getElementById('rx-status-badge');
+            const barEl = document.getElementById('rx-power-bar');
+
+            valEl.textContent = dbm.toFixed(2);
+
+            if (dbm >= -24.0) {
+                valEl.className = 'text-xl font-extrabold font-mono text-emerald-400';
+                badgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                badgeEl.textContent = 'Sinyal Sehat';
+                barEl.className = 'h-full bg-emerald-400 rounded-full transition-all duration-500';
+                barEl.style.width = '85%';
+            } else if (dbm >= -27.5) {
+                valEl.className = 'text-xl font-extrabold font-mono text-amber-400';
+                badgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                badgeEl.textContent = 'Redaman Tinggi';
+                barEl.className = 'h-full bg-amber-400 rounded-full transition-all duration-500';
+                barEl.style.width = '45%';
+            } else {
+                valEl.className = 'text-xl font-extrabold font-mono text-rose-500';
+                badgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                badgeEl.textContent = 'Kritis / LOS';
+                barEl.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';
+                barEl.style.width = '15%';
+            }
+        }
+
+        function startTelemetryLoop() {
+            if (telemetryInterval) clearInterval(telemetryInterval);
+            
+            telemetryInterval = setInterval(() => {
+                if (!appState.isAuthenticated) return;
+
+                // Update Uptime
+                appState.uptimeSeconds++;
+                const d = Math.floor(appState.uptimeSeconds / 86400);
+                const h = Math.floor((appState.uptimeSeconds % 86400) / 3600);
+                const m = Math.floor((appState.uptimeSeconds % 3600) / 60);
+                document.getElementById('header-uptime').textContent = `${d}d ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m`;
+
+                // Fluktuasi Kecepatan Real-time
+                const newDl = Math.max(12, Math.min(248, appState.trafficHistory.dl[appState.trafficHistory.dl.length - 1] + (Math.random() - 0.48) * 35));
+                const newUl = Math.max(8, Math.min(240, appState.trafficHistory.ul[appState.trafficHistory.ul.length - 1] + (Math.random() - 0.48) * 28));
+
+                appState.trafficHistory.dl.push(newDl);
+                appState.trafficHistory.dl.shift();
+                appState.trafficHistory.ul.push(newUl);
+                appState.trafficHistory.ul.shift();
+
+                document.getElementById('dl-speed-val').textContent = newDl.toFixed(1);
+                document.getElementById('ul-speed-val').textContent = newUl.toFixed(1);
+
+                // Fluktuasi kecil pada RX Power & Suhu
+                const jitterRx = appState.rxPower + (Math.random() - 0.5) * 0.08;
+                updateOpticalUI(jitterRx);
+
+                const jitterTemp = (appState.temp + (Math.random() - 0.5) * 0.4).toFixed(1);
+                document.getElementById('ont-temp-val').textContent = jitterTemp;
+                document.getElementById('cpu-load-val').textContent = `${Math.floor(18 + Math.random() * 16)}%`;
+
+                drawTrafficChart();
+            }, 1500);
+        }
+
+        // Responsive Canvas Chart
+        function resizeTrafficCanvas() {
+            const canvas = document.getElementById('traffic-chart');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            drawTrafficChart();
+        }
+
+        window.addEventListener('resize', resizeTrafficCanvas);
+
+        function drawTrafficChart() {
+            const canvas = document.getElementById('traffic-chart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const width = canvas.parentElement.clientWidth;
+            const height = canvas.parentElement.clientHeight;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Grid lines horizontal
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i <= 3; i++) {
+                const y = (height / 4) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            const maxVal = 260; // Skala 250 Mbps
+
+            const drawLine = (data, strokeColor, fillStart, fillEnd) => {
+                const stepX = width / (data.length - 1);
+                ctx.beginPath();
+                data.forEach((val, idx) => {
+                    const x = idx * stepX;
+                    const y = height - (val / maxVal) * (height - 12) - 6;
+                    if (idx === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
+
+                // Gradient Area Fill
+                ctx.lineTo(width, height);
+                ctx.lineTo(0, height);
+                ctx.closePath();
+                const grad = ctx.createLinearGradient(0, 0, 0, height);
+                grad.addColorStop(0, fillStart);
+                grad.addColorStop(1, fillEnd);
+                ctx.fillStyle = grad;
+                ctx.fill();
+            };
+
+            drawLine(appState.trafficHistory.dl, '#34D399', 'rgba(52, 211, 153, 0.22)', 'rgba(52, 211, 153, 0.0)');
+            drawLine(appState.trafficHistory.ul, '#E0AAFF', 'rgba(224, 170, 255, 0.22)', 'rgba(224, 170, 255, 0.0)');
+        }
+
+        // ==================== WIFI CONFIGURATION (2.4GHz & 5GHz) ====================
+        function switchWifiBand(band) {
+            appState.currentBand = band;
+            const btn24 = document.getElementById('band-24-btn');
+            const btn5 = document.getElementById('band-5-btn');
+
+            if (band === '2.4G') {
+                btn24.className = 'py-2.5 rounded-xl mr-gradient text-white text-xs font-bold shadow transition flex items-center justify-center gap-1.5';
+                btn5.className = 'py-2.5 rounded-xl text-gray-400 hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5';
+            } else {
+                btn5.className = 'py-2.5 rounded-xl mr-gradient text-white text-xs font-bold shadow transition flex items-center justify-center gap-1.5';
+                btn24.className = 'py-2.5 rounded-xl text-gray-400 hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5';
+            }
+
+            loadWifiBandForm(band);
+        }
+
+        function loadWifiBandForm(band) {
+            const cfg = appState.wifiConfig[band];
+            document.getElementById('wifi-band-title').textContent = band === '2.4G' ? 'Konfigurasi WLAN 2.4 GHz' : 'Konfigurasi WLAN 5 GHz';
+            document.getElementById('wifi-iface-code').textContent = band === '2.4G' ? 'wlan0 / SSID-1 (802.11b/g/n)' : 'wlan1 / SSID-5 (802.11ac/ax)';
+            
+            document.getElementById('wifi-radio-enable').checked = cfg.enabled;
+            document.getElementById('wifi-ssid-input').value = cfg.ssid;
+            document.getElementById('wifi-pass-input').value = cfg.password;
+            document.getElementById('wifi-max-clients').value = cfg.maxClients;
+            document.getElementById('wifi-hide-ssid').checked = cfg.hidden;
+
+            // Populate Channel Options based on Band
+            const chSelect = document.getElementById('wifi-channel-select');
+            if (band === '2.4G') {
+                chSelect.innerHTML = `
+                    <option value="Auto">Auto (Rekomendasi)</option>
+                    <option value="1">Channel 1 (2412 MHz)</option>
+                    <option value="6">Channel 6 (2437 MHz)</option>
+                    <option value="11">Channel 11 (2462 MHz)</option>
+                `;
+            } else {
+                chSelect.innerHTML = `
+                    <option value="Auto">Auto (DFS / Non-DFS)</option>
+                    <option value="36">Channel 36 (5180 MHz)</option>
+                    <option value="44">Channel 44 (5220 MHz)</option>
+                    <option value="149">Channel 149 (5745 MHz)</option>
+                    <option value="157">Channel 157 (5785 MHz)</option>
+                `;
+            }
+            chSelect.value = cfg.channel;
+        }
+
+        document.getElementById('toggle-wifi-pass').addEventListener('click', function() {
+            const input = document.getElementById('wifi-pass-input');
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            this.innerHTML = `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+            lucide.createIcons();
+        });
+
+        function fillRandomWifiPass() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$';
+            let pass = 'MyRep_';
+            for (let i = 0; i < 8; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
+            const input = document.getElementById('wifi-pass-input');
+            input.value = pass;
+            input.type = 'text';
+            showToast('Password kuat diisikan ke kolom', 'info');
+        }
+
+        document.getElementById('wifi-config-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const band = appState.currentBand;
+            const newCfg = {
+                enabled: document.getElementById('wifi-radio-enable').checked,
+                ssid: document.getElementById('wifi-ssid-input').value.trim(),
+                password: document.getElementById('wifi-pass-input').value,
+                channel: document.getElementById('wifi-channel-select').value,
+                maxClients: parseInt(document.getElementById('wifi-max-clients').value, 10),
+                hidden: document.getElementById('wifi-hide-ssid').checked
+            };
+
+            try {
+                await RouterBridge.sendCommand('wlan_config.cgi', { band, ...newCfg });
+                appState.wifiConfig[band] = newCfg;
+                showToast(`Pengaturan WiFi ${band} (${newCfg.ssid}) berhasil disimpan!`, 'success');
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        });
+
+        // ==================== CONNECTED CLIENTS MANAGEMENT ====================
+        function filterDevices(filterType) {
+            appState.deviceFilter = filterType;
+            ['all', 'active', 'blocked'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}-btn`);
+                if (f === filterType) {
+                    btn.className = 'px-3 py-1.5 rounded-xl bg-mr-purple text-white text-[11px] font-bold transition';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-xl bg-mr-card border border-mr-border text-gray-400 text-[11px] font-semibold transition';
+                }
+            });
+            renderClientList();
+        }
+
+        function refreshClientList() {
+            const icon = document.getElementById('refresh-clients-icon');
+            icon.classList.add('animate-spin');
+            setTimeout(() => {
+                icon.classList.remove('animate-spin');
+                renderClientList();
+                showToast('Daftar DHCP & ARP klien diperbarui', 'info');
+            }, 500);
+        }
+
+        function renderClientList() {
+            const container = document.getElementById('clients-list-container');
+            const activeCount = appState.clients.filter(c => !c.blocked).length;
+            const blockedCount = appState.clients.filter(c => c.blocked).length;
+
+            document.getElementById('active-client-count').textContent = activeCount;
+            document.getElementById('blocked-client-count').textContent = blockedCount;
+            document.getElementById('nav-device-badge').textContent = activeCount;
+
+            const filtered = appState.clients.filter(c => {
+                if (appState.deviceFilter === 'active') return !c.blocked;
+                if (appState.deviceFilter === 'blocked') return c.blocked;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="glass-panel rounded-2xl p-6 text-center text-xs text-gray-400">Tidak ada perangkat pada kategori ini.</div>`;
+                return;
+            }
+
+            const typeIcons = {
+                phone: 'smartphone',
+                laptop: 'laptop',
+                tv: 'tv',
+                iot: 'cpu'
+            };
+
+            container.innerHTML = filtered.map(client => `
+                <div class="glass-panel rounded-2xl p-3.5 transition ${client.blocked ? 'border-rose-500/40 bg-rose-950/10' : ''}">
+                    <div class="flex items-start justify-between gap-2.5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl ${client.blocked ? 'bg-rose-500/20 text-rose-400' : 'bg-mr-purple/25 text-mr-magenta'} flex items-center justify-center shrink-0">
+                                <i data-lucide="${typeIcons[client.type] || 'smartphone'}" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <h4 class="text-xs font-extrabold text-white">${client.name}</h4>
+                                    ${client.blocked 
+                                        ? `<span class="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 text-[9px] font-bold">BLOKIR</span>` 
+                                        : `<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">${client.band}</span>`
+                                    }
+                                </div>
+                                <div class="text-[10px] font-mono text-gray-400 mt-0.5">
+                                    IP: <span class="text-gray-200">${client.ip}</span> • MAC: <span class="text-gray-300">${client.mac}</span>
+                                </div>
+                                <div class="flex items-center gap-3 mt-1 text-[10px]">
+                                    <span class="text-emerald-400 font-mono font-semibold">↓ ${client.rxRate}</span>
+                                    <span class="text-gray-400">Limit: <b class="text-mr-magenta">${client.speedLimit}</b></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Action Buttons -->
+                    <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-mr-border/60">
+                        <button type="button" onclick="promptLimitClient(${client.id})" ${client.blocked ? 'disabled' : ''} 
+                            class="py-1.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-40 text-gray-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="gauge" class="w-3.5 h-3.5 text-mr-magenta"></i>
+                            <span>Limit Kecepatan</span>
+                        </button>
+                        <button type="button" onclick="toggleBlockClient(${client.id})"
+                            class="py-1.5 px-2.5 rounded-xl ${client.blocked ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300' : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300'} text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="${client.blocked ? 'unlock' : 'ban'}" class="w-3.5 h-3.5"></i>
+                            <span>${client.blocked ? 'Buka Blokir MAC' : 'Blokir / Kick MAC'}</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function toggleBlockClient(clientId) {
+            const client = appState.clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            const willBlock = !client.blocked;
+            openConfirmModal({
+                title: willBlock ? `Blokir ${client.name}?` : `Buka Blokir ${client.name}?`,
+                desc: willBlock 
+                    ? `Perangkat dengan MAC ${client.mac} akan diputus paksa dari WiFi dan dimasukkan ke daftar hitam (MAC Filter).`
+                    : `Perangkat dengan MAC ${client.mac} akan diizinkan kembali terhubung ke jaringan WiFi Anda.`,
+                confirmText: willBlock ? 'Blokir Sekarang' : 'Izinkan Akses',
+                isDanger: willBlock,
+                onConfirm: async () => {
+                    try {
+                        await RouterBridge.sendCommand('mac_filter.cgi', { mac: client.mac, action: willBlock ? 'deny' : 'allow' });
+                        client.blocked = willBlock;
+                        client.rxRate = willBlock ? '0.0 Mbps' : '4.8 Mbps';
+                        renderClientList();
+                        showToast(willBlock ? `${client.name} berhasil diblokir!` : `Akses ${client.name} dipulihkan`, willBlock ? 'warning' : 'success');
+                    } catch (err) {
+                        showToast(err.message, 'error');
+                    }
+                }
+            });
+        }
+
+        function promptLimitClient(clientId) {
+            const client = appState.clients.find(c => c.id === clientId);
+            if (!client) return;
+
+            const extraHTML = `
+                <div>
+                    <label class="block text-[11px] font-semibold text-gray-300 mb-1.5">Pilih Batas Bandwidth Maksimal (QoS)</label>
+                    <select id="qos-limit-select" class="w-full bg-mr-dark border border-mr-border rounded-xl py-2.5 px-3 text-xs font-mono text-white outline-none">
+                        <option value="Unlimited" ${client.speedLimit === 'Unlimited' ? 'selected' : ''}>Unlimited (Tanpa Batas)</option>
+                        <option value="50 Mbps" ${client.speedLimit === '50 Mbps' ? 'selected' : ''}>50 Mbps (Streaming 4K)</option>
+                        <option value="20 Mbps" ${client.speedLimit === '20 Mbps' ? 'selected' : ''}>20 Mbps (Normal)</option>
+                        <option value="5 Mbps" ${client.speedLimit === '5 Mbps' ? 'selected' : ''}>5 Mbps (Hemat / IoT)</option>
+                        <option value="1 Mbps" ${client.speedLimit === '1 Mbps' ? 'selected' : ''}>1 Mbps (Strict Limit)</option>
+                    </select>
+                </div>
+            `;
+
+            openConfirmModal({
+                title: `Limit Bandwidth: ${client.name}`,
+                desc: `Atur alokasi kecepatan maksimum untuk IP ${client.ip} melalui fitur QoS router.`,
+                confirmText: 'Terapkan Limit',
+                extraHTML,
+                onConfirm: async () => {
+                    const selectedLimit = document.getElementById('qos-limit-select').value;
+                    try {
+                        await RouterBridge.sendCommand('qos_limit.cgi', { ip: client.ip, limit: selectedLimit });
+                        client.speedLimit = selectedLimit;
+                        renderClientList();
+                        showToast(`Limit kecepatan ${client.name} diatur ke ${selectedLimit}`, 'success');
+                    } catch (err) {
+                        showToast(err.message, 'error');
+                    }
+                }
+            });
+        }
+
+        // ==================== DIAGNOSTIC TOOLS & QUICK ACTIONS ====================
+        function confirmRouterReboot() {
+            openConfirmModal({
+                title: 'Restart Router ONT Sekarang?',
+                desc: 'Koneksi internet dan WiFi di seluruh rumah akan terputus sementara selama ± 90 detik saat modem melakukan booting ulang.',
+                confirmText: 'Ya, Reboot Router',
+                isDanger: true,
+                onConfirm: async () => {
+                    try {
+                        await RouterBridge.sendCommand('reboot.cgi', { reboot: 1 });
+                        showToast('Perintah Reboot dikirim ke ONT! Modem sedang memulai ulang...', 'warning');
+                        appState.uptimeSeconds = 0;
+                    } catch (err) {
+                        showToast(err.message, 'error');
+                    }
+                }
+            });
+        }
+
+        async function runPingDiagnostic() {
+            const target = document.getElementById('ping-target-select').value;
+            const terminal = document.getElementById('ping-terminal');
+            const btn = document.getElementById('run-ping-btn');
+
+            btn.disabled = true;
+            terminal.innerHTML = `<div class="text-mr-magenta">$ ping -c 4 ${target}</div><div class="text-gray-400">PING ${target}: 56 data bytes...</div>`;
+
+            const latencies = [];
+            for (let i = 1; i <= 4; i++) {
+                await new Promise(r => setTimeout(r, 420));
+                const basePing = target === '192.168.1.1' ? 1.2 : (target === 'sg-gw.myrepublic.net.id' ? 14.5 : 18.2);
+                const ms = (basePing + Math.random() * 4.5).toFixed(1);
+                latencies.push(parseFloat(ms));
+                
+                const line = document.createElement('div');
+                line.textContent = `64 bytes from ${target}: icmp_seq=${i} ttl=58 time=${ms} ms`;
+                terminal.appendChild(line);
+                terminal.scrollTop = terminal.scrollHeight;
+            }
+
+            const avg = (latencies.reduce((a, b) => a + b, 0) / latencies.length).toFixed(1);
+            const summary = document.createElement('div');
+            summary.className = 'text-white font-bold pt-1 border-t border-gray-800 mt-1';
+            summary.textContent = `--- ${target} ping statistics --- 0% packet loss, avg=${avg} ms`;
+            terminal.appendChild(summary);
+            terminal.scrollTop = terminal.scrollHeight;
+
+            btn.disabled = false;
+        }
+
+        // Password Generator
+        let currentPassLen = 14;
+        function updatePassLength(val) {
+            currentPassLen = parseInt(val, 10);
+            document.getElementById('pass-len-label').textContent = currentPassLen;
+            generateNewPassword();
+        }
+
+        function generateNewPassword() {
+            const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+            let res = '';
+            for (let i = 0; i < currentPassLen; i++) {
+                res += charset.charAt(Math.floor(Math.random() * charset.length));
+            }
+            document.getElementById('generated-pass-output').value = res;
+        }
+
+        function copyGeneratedPassword() {
+            const input = document.getElementById('generated-pass-output');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Password WiFi disalin ke clipboard!', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin teks', 'error');
+            }
+        }
+    </script>
+</body>
+</html>
+```
